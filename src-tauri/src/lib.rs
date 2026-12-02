@@ -48,8 +48,8 @@ fn add_stamp(name: String, path: String, x: i64, y: i64) -> Result<AppState, Str
 }
 
 #[tauri::command]
-fn update_stamp(id: String, name: String, x: i64, y: i64) -> Result<AppState, String> {
-    store::update_stamp(&id, &name, x, y)?;
+fn update_stamp(id: String, name: String, x: i64, y: i64, scale: f64) -> Result<AppState, String> {
+    store::update_stamp(&id, &name, x, y, scale)?;
     synced()
 }
 

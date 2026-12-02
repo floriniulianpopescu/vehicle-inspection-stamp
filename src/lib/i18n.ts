@@ -29,7 +29,9 @@ const en = {
 
   settingsTitle: "Stamp settings",
   settingsHelp: (w: number, h: number) =>
-    `Position is the top-left corner of the stamp, in photo pixels. Stamp size: ${w} × ${h} px.`,
+    `Position is the top-left corner of the stamp, in photo pixels. Stamp size on the photo: ${w} × ${h} px.`,
+  sizeLabel: "Size (%)",
+  resizeHandle: "Drag to make the stamp smaller or bigger",
   nameLabel: (name: string) => `Name (shown as "Apply ${name}")`,
   save: "Save",
   applyToPhoto: "Apply to a photo…",
@@ -40,7 +42,7 @@ const en = {
   delete: "Delete",
 
   previewTitle: "Position preview",
-  previewHelp: "Drag the stamp or click on the photo to place it, then save.",
+  previewHelp: "Drag the stamp or click on the photo to place it, drag its corner to resize, then save.",
   previewEmpty: "Pick a typical photo to see and set where the stamp lands.",
   changePhoto: "Change photo",
   chooseSample: "Choose sample photo",
@@ -83,7 +85,9 @@ const ro: Dictionary = {
 
   settingsTitle: "Setări ștampilă",
   settingsHelp: (w, h) =>
-    `Poziția este colțul din stânga sus al ștampilei, în pixeli ai fotografiei. Dimensiune ștampilă: ${w} × ${h} px.`,
+    `Poziția este colțul din stânga sus al ștampilei, în pixeli ai fotografiei. Dimensiunea ștampilei pe fotografie: ${w} × ${h} px.`,
+  sizeLabel: "Dimensiune (%)",
+  resizeHandle: "Trageți pentru a micșora sau mări ștampila",
   nameLabel: (name) => `Nume (afișat ca „Aplică ${name}”)`,
   save: "Salvează",
   applyToPhoto: "Aplică pe o fotografie…",
@@ -94,7 +98,7 @@ const ro: Dictionary = {
   delete: "Șterge",
 
   previewTitle: "Previzualizare poziție",
-  previewHelp: "Trageți ștampila sau faceți clic pe fotografie pentru a o plasa, apoi salvați.",
+  previewHelp: "Trageți ștampila sau faceți clic pe fotografie pentru a o plasa, trageți de colț pentru a o redimensiona, apoi salvați.",
   previewEmpty: "Alegeți o fotografie tipică pentru a vedea și stabili unde se aplică ștampila.",
   changePhoto: "Schimbă fotografia",
   chooseSample: "Alege o fotografie de probă",

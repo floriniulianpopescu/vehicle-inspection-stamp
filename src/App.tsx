@@ -20,6 +20,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Slider } from "@/components/ui/slider";
 import { Toaster } from "@/components/ui/sonner";
 import {
   AlertDialog,
@@ -40,12 +41,17 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const SAMPLE_KEY = "samplePhotoPath";
 
-type Draft = { name: string; x: string; y: string };
+type Draft = { name: string; x: string; y: string; scale: string };
+
+const MIN_SCALE = 1;
+const MAX_SCALE = 1000;
+// The slider covers the common range; the number box goes up to MAX_SCALE.
+const SLIDER_MAX = 300;
 
 export default function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft>({ name: "", x: "0", y: "0" });
+  const [draft, setDraft] = useState<Draft>({ name: "", x: "0", y: "0", scale: "100" });
   const [stampUrls, setStampUrls] = useState<Record<string, string>>({});
   const [samplePath, setSamplePath] = useState<string | null>(() => localStorage.getItem(SAMPLE_KEY));
   const [sampleUrl, setSampleUrl] = useState<string | null>(null);
@@ -100,7 +106,8 @@ export default function App() {
 
   // Reset the form when another stamp is selected.
   useEffect(() => {
-    if (selected) setDraft({ name: selected.name, x: String(selected.x), y: String(selected.y) });
+    if (selected)
+      setDraft({ name: selected.name, x: String(selected.x), y: String(selected.y), scale: String(selected.scale) });
   }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load the sample photo used for previewing positions.
@@ -123,8 +130,14 @@ export default function App() {
     !!selected &&
     (draft.name.trim() !== selected.name ||
       Number(draft.x) !== selected.x ||
-      Number(draft.y) !== selected.y);
-  const validDraft = Number.isInteger(Number(draft.x)) && Number.isInteger(Number(draft.y)) && draft.x !== "" && draft.y !== "";
+      Number(draft.y) !== selected.y ||
+      Number(draft.scale) !== selected.scale);
+  const scaleNum = Number(draft.scale);
+  const validScale = draft.scale !== "" && scaleNum >= MIN_SCALE && scaleNum <= MAX_SCALE;
+  const validDraft =
+    Number.isInteger(Number(draft.x)) && Number.isInteger(Number(draft.y)) && draft.x !== "" && draft.y !== "" && validScale;
+  const scaledW = selected ? Math.max(1, Math.round((selected.width * (validScale ? scaleNum : 100)) / 100)) : 0;
+  const scaledH = selected ? Math.max(1, Math.round((selected.height * (validScale ? scaleNum : 100)) / 100)) : 0;
 
   async function addStamp() {
     const path = await open({ multiple: false, filters: PNG_FILTER, title: t.chooseStampDialog });
@@ -139,7 +152,7 @@ export default function App() {
 
   async function saveStamp() {
     if (!selected || !validDraft) return;
-    const s = await run(() => api.updateStamp(selected.id, draft.name, Number(draft.x), Number(draft.y)));
+    const s = await run(() => api.updateStamp(selected.id, draft.name, Number(draft.x), Number(draft.y), scaleNum));
     if (s) {
       applyState(s);
       toast.success(t.saved);
@@ -242,7 +255,7 @@ export default function App() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{s.name}</div>
                   <div className="text-xs text-muted-foreground">
-                    x {s.x}, y {s.y}
+                    x {s.x}, y {s.y} · {s.scale}%
                   </div>
                 </div>
                 <div className="flex flex-col opacity-0 group-hover:opacity-100">
@@ -295,7 +308,7 @@ export default function App() {
                 <CardHeader>
                   <CardTitle>{t.settingsTitle}</CardTitle>
                   <CardDescription>
-                    {t.settingsHelp(selected.width, selected.height)}
+                    {t.settingsHelp(scaledW, scaledH)}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -317,6 +330,30 @@ export default function App() {
                     <div className="grid w-28 gap-1.5">
                       <Label htmlFor="y">Y</Label>
                       <Input id="y" type="number" step={1} value={draft.y} onChange={(e) => setDraft({ ...draft, y: e.target.value })} />
+                    </div>
+                    <div className="grid w-64 gap-1.5">
+                      <Label htmlFor="scale">{t.sizeLabel}</Label>
+                      <div className="flex h-8 items-center gap-3">
+                        <Slider
+                          aria-label={t.sizeLabel}
+                          min={MIN_SCALE}
+                          max={SLIDER_MAX}
+                          step={1}
+                          value={[Math.min(SLIDER_MAX, validScale ? scaleNum : 100)]}
+                          onValueChange={(v) => setDraft((d) => ({ ...d, scale: String(Array.isArray(v) ? v[0] : v) }))}
+                        />
+                        <Input
+                          id="scale"
+                          type="number"
+                          min={MIN_SCALE}
+                          max={MAX_SCALE}
+                          step={1}
+                          className="w-20 shrink-0"
+                          aria-invalid={!validScale}
+                          value={draft.scale}
+                          onChange={(e) => setDraft({ ...draft, scale: e.target.value })}
+                        />
+                      </div>
                     </div>
                     <Button type="submit" disabled={!dirty || !validDraft}>
                       <Save /> {t.save}
@@ -372,6 +409,9 @@ export default function App() {
                       stampUrl={stampUrls[selected.id]}
                       stampWidth={selected.width}
                       stampHeight={selected.height}
+                      scale={validScale ? scaleNum : 100}
+                      onScale={(scale) => setDraft((d) => ({ ...d, scale: String(scale) }))}
+                      resizeLabel={t.resizeHandle}
                       x={Number(draft.x) || 0}
                       y={Number(draft.y) || 0}
                       onMove={(x, y) => setDraft((d) => ({ ...d, x: String(x), y: String(y) }))}

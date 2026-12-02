@@ -8,6 +8,8 @@ export type Stamp = {
   y: number;
   width: number;
   height: number;
+  /** Percent of the stamp image size: 100 = original. */
+  scale: number;
 };
 
 export type AppState = {
@@ -22,8 +24,8 @@ export const api = {
   getState: () => invoke<AppState>("get_state"),
   addStamp: (name: string, path: string, x: number, y: number) =>
     invoke<AppState>("add_stamp", { name, path, x, y }),
-  updateStamp: (id: string, name: string, x: number, y: number) =>
-    invoke<AppState>("update_stamp", { id, name, x, y }),
+  updateStamp: (id: string, name: string, x: number, y: number, scale: number) =>
+    invoke<AppState>("update_stamp", { id, name, x, y, scale }),
   deleteStamp: (id: string) => invoke<AppState>("delete_stamp", { id }),
   moveStamp: (id: string, delta: number) => invoke<AppState>("move_stamp", { id, delta }),
   setExplorerMenu: (enabled: boolean) => invoke<AppState>("set_explorer_menu", { enabled }),

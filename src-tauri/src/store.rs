@@ -31,6 +31,26 @@ pub struct Stamp {
     pub width: u32,
     #[serde(default)]
     pub height: u32,
+    /// Size on the photo, in percent of the stamp image's own size (100 = as is).
+    #[serde(default = "default_scale")]
+    pub scale: f64,
+}
+
+pub const MIN_SCALE: f64 = 1.0;
+pub const MAX_SCALE: f64 = 1000.0;
+
+fn default_scale() -> f64 {
+    100.0
+}
+
+impl Stamp {
+    /// Size of the stamp once scaled, in photo pixels (at least 1×1).
+    pub fn scaled_size(&self, width: u32, height: u32) -> (u32, u32) {
+        let f = self.scale / 100.0;
+        let w = (width as f64 * f).round().max(1.0) as u32;
+        let h = (height as f64 * f).round().max(1.0) as u32;
+        (w, h)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -118,6 +138,7 @@ pub fn add_stamp(name: &str, source: &Path, x: i64, y: i64) -> Result<Stamp, Str
         y,
         width: img.width(),
         height: img.height(),
+        scale: 100.0,
     };
     let mut config = load()?;
     config.stamps.push(stamp.clone());
@@ -125,7 +146,13 @@ pub fn add_stamp(name: &str, source: &Path, x: i64, y: i64) -> Result<Stamp, Str
     Ok(stamp)
 }
 
-pub fn update_stamp(id: &str, name: &str, x: i64, y: i64) -> Result<Stamp, String> {
+pub fn update_stamp(id: &str, name: &str, x: i64, y: i64, scale: f64) -> Result<Stamp, String> {
+    if !(MIN_SCALE..=MAX_SCALE).contains(&scale) {
+        return Err(tr!(
+            "Size must be between {MIN_SCALE}% and {MAX_SCALE}%",
+            "Dimensiunea trebuie să fie între {MIN_SCALE}% și {MAX_SCALE}%"
+        ));
+    }
     let mut config = load()?;
     let stamp = config
         .stamps
@@ -138,6 +165,7 @@ pub fn update_stamp(id: &str, name: &str, x: i64, y: i64) -> Result<Stamp, Strin
     }
     stamp.x = x;
     stamp.y = y;
+    stamp.scale = scale;
     let updated = stamp.clone();
     save(&config)?;
     Ok(updated)
@@ -191,9 +219,14 @@ pub fn apply_stamp(stamp_id: &str, photo: &Path) -> Result<PathBuf, String> {
             )
         })?;
 
-    let stamp_img = image::open(stamp_image_path(&stamp.id)?)
+    let mut stamp_img = image::open(stamp_image_path(&stamp.id)?)
         .map_err(|e| tr!("Cannot open stamp image: {e}", "Nu se poate deschide imaginea ștampilei: {e}"))?
         .to_rgba8();
+    let (w, h) = stamp.scaled_size(stamp_img.width(), stamp_img.height());
+    if (w, h) != stamp_img.dimensions() {
+        // Lanczos keeps edges and text sharp when shrinking or enlarging.
+        stamp_img = image::imageops::resize(&stamp_img, w, h, image::imageops::FilterType::Lanczos3);
+    }
     let mut photo_img = open_photo(photo)
         .map_err(|e| tr!("Cannot open {}: {e}", "Nu se poate deschide {}: {e}", photo.display()))?
         .to_rgba8();
@@ -255,6 +288,16 @@ fn next_free_name(original: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scaled_size_rounds_and_never_hits_zero() {
+        let mut s = Stamp { id: "a".into(), name: "a".into(), x: 0, y: 0, width: 200, height: 100, scale: 50.0 };
+        assert_eq!(s.scaled_size(200, 100), (100, 50));
+        s.scale = 150.0;
+        assert_eq!(s.scaled_size(200, 100), (300, 150));
+        s.scale = 1.0;
+        assert_eq!(s.scaled_size(50, 30), (1, 1));
+    }
 
     #[test]
     fn numbering_skips_existing_files() {
