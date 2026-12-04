@@ -10,10 +10,16 @@ that puts transparent PNG stamps on PNG and JPG photos from the Explorer right-c
    sample photo to drag the stamp into place visually, then **Save**.
 2. In Windows Explorer, right-click any `.png`, `.jpg` or `.jpeg` photo → **Apply stamp** →
    **Apply &lt;name&gt;**.
-3. A stamped copy is written next to the original, named like Windows does:
-   `car.png` → `car (1).png`, then `car (2).png`, … (`car.jpg` → `car (1).jpg`).
-   The copy keeps the original's format; JPGs are saved at quality 95 and the
-   camera's rotation (EXIF orientation) is applied. The original is never changed.
+3. The stamped photo is saved in the same format (JPGs at quality 95, with the
+   camera's rotation (EXIF orientation) applied). What happens to the original
+   depends on the **Move originals to Recycle Bin** switch (on by default):
+   - **On:** the original goes to the Recycle Bin and the stamped photo takes its
+     name (`car.jpg` stays `car.jpg`, now stamped). Restore it from the Recycle
+     Bin if needed. Safe order: the stamped copy is fully written first, as
+     `car (1).jpg`; only then is the original recycled and the copy renamed. If
+     recycling fails, both files are kept and an error is shown.
+   - **Off:** the original is kept and the copy is named like Windows does:
+     `car (1).jpg`, then `car (2).jpg`, …
 
 > Windows 11: classic menu entries appear under **Show more options**
 > (or Shift + right-click / Shift+F10).

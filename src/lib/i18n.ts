@@ -26,6 +26,12 @@ const en = {
   introMenu: "Apply stamp → Apply <name>",
   introAfter: (file: string) => `. A stamped copy such as ${file} is saved next to the original.`,
   introExample: "car (1).jpg",
+  introAfterRecycle:
+    ". The stamped photo keeps the original's name, and the original goes to the Recycle Bin.",
+
+  recycleLabel: "Move originals to Recycle Bin",
+  recycleHelp:
+    "On: after stamping, the original photo goes to the Recycle Bin and the stamped photo takes its name. Off: the original is kept and the stamped copy is saved as name (1).",
 
   settingsTitle: "Stamp settings",
   settingsHelp: (w: number, h: number) =>
@@ -82,6 +88,12 @@ const ro: Dictionary = {
   introMenu: "Aplică ștampila → Aplică <nume>",
   introAfter: (file) => `. O copie cu ștampilă, de exemplu ${file}, se salvează lângă original.`,
   introExample: "masina (1).jpg",
+  introAfterRecycle:
+    ". Fotografia cu ștampilă păstrează numele originalului, iar originalul este mutat în Coșul de reciclare.",
+
+  recycleLabel: "Mută originalele în Coșul de reciclare",
+  recycleHelp:
+    "Activat: după aplicarea ștampilei, fotografia originală ajunge în Coșul de reciclare, iar fotografia cu ștampilă îi preia numele. Dezactivat: originalul se păstrează, iar copia cu ștampilă se salvează ca nume (1).",
 
   settingsTitle: "Setări ștampilă",
   settingsHelp: (w, h) =>

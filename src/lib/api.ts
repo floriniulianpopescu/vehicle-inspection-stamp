@@ -15,6 +15,7 @@ export type Stamp = {
 export type AppState = {
   stamps: Stamp[];
   explorerMenu: boolean;
+  recycleOriginals: boolean;
   explorerSupported: boolean;
   dataDir: string;
   language: Language;
@@ -28,6 +29,7 @@ export const api = {
     invoke<AppState>("update_stamp", { id, name, x, y, scale }),
   deleteStamp: (id: string) => invoke<AppState>("delete_stamp", { id }),
   moveStamp: (id: string, delta: number) => invoke<AppState>("move_stamp", { id, delta }),
+  setRecycleOriginals: (enabled: boolean) => invoke<AppState>("set_recycle_originals", { enabled }),
   setExplorerMenu: (enabled: boolean) => invoke<AppState>("set_explorer_menu", { enabled }),
   setLanguage: (language: Language) => invoke<AppState>("set_language", { language }),
   applyStamp: (id: string, photo: string) => invoke<string>("apply_stamp", { id, photo }),

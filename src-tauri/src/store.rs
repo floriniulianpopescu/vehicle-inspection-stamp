@@ -64,6 +64,10 @@ pub struct Config {
     /// "en" or "ro"; unset until chosen, then the system language is used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// After stamping, move the original photo to the Recycle Bin and give
+    /// the stamped copy its name.
+    #[serde(default = "default_true")]
+    pub recycle_originals: bool,
 }
 
 impl Config {
@@ -82,6 +86,7 @@ impl Default for Config {
             stamps: Vec::new(),
             explorer_menu: true,
             language: None,
+            recycle_originals: true,
         }
     }
 }
@@ -203,9 +208,13 @@ fn clean_name(name: &str, source: &Path) -> String {
         .unwrap_or_else(|| tr!("Stamp", "Ștampilă"))
 }
 
-/// Puts the stamp on a copy of `photo` and writes it next to the original,
-/// named the Windows way: `car.png` -> `car (1).png`, `car (2).png`, ...
-/// The original file is never modified. Returns the path that was written.
+/// Puts the stamp on a copy of `photo`.
+///
+/// The copy is first written next to the original, named the Windows way:
+/// `car.png` -> `car (1).png`, `car (2).png`, ... The original is never
+/// modified. Then, if `recycle_originals` is on, the original goes to the
+/// Recycle Bin and the stamped copy is renamed to the original's name.
+/// Returns the final path of the stamped photo.
 pub fn apply_stamp(stamp_id: &str, photo: &Path) -> Result<PathBuf, String> {
     let config = load()?;
     let stamp = config
@@ -235,8 +244,34 @@ pub fn apply_stamp(stamp_id: &str, photo: &Path) -> Result<PathBuf, String> {
     image::imageops::overlay(&mut photo_img, &stamp_img, stamp.x, stamp.y);
 
     let out = next_free_name(photo);
-    save_photo(photo_img, &out).map_err(|e| tr!("Cannot write {}: {e}", "Nu se poate scrie {}: {e}", out.display()))?;
-    Ok(out)
+    if let Err(e) = save_photo(photo_img, &out) {
+        let _ = fs::remove_file(&out); // don't leave a half-written file behind
+        return Err(tr!("Cannot write {}: {e}", "Nu se poate scrie {}: {e}", out.display()));
+    }
+
+    if !config.recycle_originals {
+        return Ok(out);
+    }
+    // Only now that the stamped copy is safely on disk.
+    if let Err(e) = trash::delete(photo) {
+        return Err(tr!(
+            "The stamped photo was saved as {}, but the original could not be moved to the Recycle Bin: {e}",
+            "Fotografia cu ștampilă a fost salvată ca {}, dar originalul nu a putut fi mutat în Coșul de reciclare: {e}",
+            file_name(&out)
+        ));
+    }
+    // The original's name is free now. If the rename fails, the stamped
+    // photo simply keeps its "(1)" name.
+    match fs::rename(&out, photo) {
+        Ok(()) => Ok(photo.to_path_buf()),
+        Err(_) => Ok(out),
+    }
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string())
 }
 
 /// Opens a PNG or JPEG photo. Phone/camera JPEGs are often stored sideways

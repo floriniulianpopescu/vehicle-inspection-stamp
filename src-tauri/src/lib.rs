@@ -13,6 +13,7 @@ use store::{Config, Stamp};
 struct AppState {
     stamps: Vec<Stamp>,
     explorer_menu: bool,
+    recycle_originals: bool,
     explorer_supported: bool,
     data_dir: String,
     language: &'static str,
@@ -23,6 +24,7 @@ fn state(config: Config) -> Result<AppState, String> {
         language: config.language(),
         stamps: config.stamps,
         explorer_menu: config.explorer_menu,
+        recycle_originals: config.recycle_originals,
         explorer_supported: explorer::supported(),
         data_dir: store::app_dir()?.to_string_lossy().into_owned(),
     })
@@ -66,6 +68,14 @@ fn move_stamp(id: String, delta: i32) -> Result<AppState, String> {
 }
 
 #[tauri::command]
+fn set_recycle_originals(enabled: bool) -> Result<AppState, String> {
+    let mut config = store::load()?;
+    config.recycle_originals = enabled;
+    store::save(&config)?;
+    synced()
+}
+
+#[tauri::command]
 fn set_explorer_menu(enabled: bool) -> Result<AppState, String> {
     let mut config = store::load()?;
     config.explorer_menu = enabled;
@@ -87,7 +97,11 @@ fn set_language(language: String) -> Result<AppState, String> {
 /// Applies a stamp from inside the app (same result as the Explorer menu).
 #[tauri::command]
 fn apply_stamp(id: String, photo: String) -> Result<String, String> {
-    let out = store::apply_stamp(&id, &PathBuf::from(photo))?;
+    // Own thread: the Recycle Bin call sets up Windows COM for itself, which
+    // can clash with the window's thread.
+    let out = std::thread::spawn(move || store::apply_stamp(&id, &PathBuf::from(photo)))
+        .join()
+        .map_err(|_| "Unexpected error while stamping".to_string())??;
     Ok(out.to_string_lossy().into_owned())
 }
 
@@ -150,6 +164,7 @@ pub fn run() {
             delete_stamp,
             move_stamp,
             set_explorer_menu,
+            set_recycle_originals,
             set_language,
             apply_stamp,
             read_image,

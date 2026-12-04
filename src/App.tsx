@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { Toaster } from "@/components/ui/sonner";
 import {
   AlertDialog,
@@ -205,6 +206,19 @@ export default function App() {
               </Button>
             ))}
           </div>
+          {state && (
+            <label
+              className="flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-sm"
+              title={t.recycleHelp}
+            >
+              <Switch
+                size="sm"
+                checked={state.recycleOriginals}
+                onCheckedChange={async (on) => applyState(await run(() => api.setRecycleOriginals(on)))}
+              />
+              {t.recycleLabel}
+            </label>
+          )}
           {state?.explorerSupported ? (
             <>
               <Badge variant={state.explorerMenu ? "default" : "secondary"}>
@@ -299,7 +313,7 @@ export default function App() {
               <StampIcon className="mx-auto mb-3 size-10 opacity-40" />
               <p className="text-sm">
                 {t.introBefore} <b>{t.introMenu}</b>
-                {t.introAfter(t.introExample)}
+                {state?.recycleOriginals ? t.introAfterRecycle : t.introAfter(t.introExample)}
               </p>
             </div>
           ) : (
